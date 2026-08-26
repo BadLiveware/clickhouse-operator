@@ -93,6 +93,11 @@ clickhouse:
     # Parameters passed to the ClickHouse pod spec.
     # podTemplate: {}
 
+    # PVCDeletionPolicy controls whether PVCs are deleted when this ClickHouseCluster is deleted.
+    # PVCs are always retained during replica scale-down and internal StatefulSet recreation.
+    # Defaults to Retain when unset.
+    # pvcDeletionPolicy: ""
+
     # Number of replicas in the single shard.
     replicas: 3
 
@@ -156,6 +161,11 @@ keeper:
 
     # Parameters passed to the Keeper pod spec.
     # podTemplate: {}
+
+    # PVCDeletionPolicy controls whether PVCs are deleted when this KeeperCluster is deleted.
+    # PVCs are always retained during replica scale-down and internal StatefulSet recreation.
+    # Defaults to Retain when unset.
+    # pvcDeletionPolicy: ""
 
     # Number of replicas in the cluster
     replicas: 3

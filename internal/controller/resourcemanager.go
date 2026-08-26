@@ -336,7 +336,7 @@ func (rm *ResourceManager) ReconcileReplicaResources(
 				"expected_version", input.Desired.STS.Annotations[util.AnnotationStatefulSetVersion],
 			)
 
-			if err := rm.Delete(ctx, input.Existing.STS, v1.EventActionReconciling); err != nil {
+			if err := rm.DeleteStatefulSetRetainingPVCs(ctx, input.Existing.STS, v1.EventActionReconciling); err != nil {
 				return nil, fmt.Errorf("recreate replica: %w", err)
 			}
 

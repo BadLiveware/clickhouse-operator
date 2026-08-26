@@ -591,7 +591,7 @@ func (r *keeperReconciler) reconcileCleanUp(ctx context.Context, log ctrlutil.Lo
 
 		log.Info("deleting stale StatefulSet", "replica_id", id, "statefulset", sts.Name)
 
-		if err := r.Delete(ctx, sts, v1.EventActionReconciling); err != nil {
+		if err := r.DeleteStatefulSetRetainingPVCs(ctx, sts, v1.EventActionReconciling); err != nil {
 			log.Error(err, "delete stale replica", "replica_id", id, "statefulset", sts.Name)
 		}
 	}

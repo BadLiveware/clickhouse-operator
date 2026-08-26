@@ -81,6 +81,17 @@ const (
 	NetworkPolicyDisabled NetworkPolicyPolicy = "Disabled"
 )
 
+// PVCDeletionPolicy controls whether PVCs are deleted with the owning cluster CR.
+// +kubebuilder:validation:Enum=Retain;DeleteOnCRDeletion
+type PVCDeletionPolicy string
+
+const (
+	// PVCDeletionPolicyRetain retains PVCs after the cluster CR is deleted.
+	PVCDeletionPolicyRetain PVCDeletionPolicy = "Retain"
+	// PVCDeletionPolicyDeleteOnCRDeletion deletes PVCs after the cluster CR is deleted.
+	PVCDeletionPolicyDeleteOnCRDeletion PVCDeletionPolicy = "DeleteOnCRDeletion"
+)
+
 // PDBPolicy controls whether PodDisruptionBudgets are created.
 // +kubebuilder:validation:Enum=Enabled;Disabled;Ignored
 type PDBPolicy string

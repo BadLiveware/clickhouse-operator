@@ -307,6 +307,13 @@ func templateStatefulSet(cr *v1.KeeperCluster, id v1.KeeperReplicaID, cfgRestart
 		RevisionHistoryLimit: new(int32(DefaultRevisionHistory)),
 	}
 
+	if cr.Spec.PVCDeletionPolicy == v1.PVCDeletionPolicyDeleteOnCRDeletion {
+		spec.PersistentVolumeClaimRetentionPolicy = &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+			WhenDeleted: appsv1.DeletePersistentVolumeClaimRetentionPolicyType,
+			WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+		}
+	}
+
 	if cr.Spec.DataVolumeClaimSpec != nil {
 		spec.VolumeClaimTemplates = []corev1.PersistentVolumeClaim{{
 			ObjectMeta: metav1.ObjectMeta{

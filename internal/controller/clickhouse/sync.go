@@ -1159,7 +1159,7 @@ func (r *clickhouseReconciler) reconcileCleanUp(ctx context.Context, log ctrluti
 		if res.STS != nil {
 			log.Info("removing replica statefulset", "replica_id", id, "statefulset", res.STS.Name)
 
-			if err := r.Delete(ctx, res.STS, v1.EventActionReconciling); err != nil {
+			if err := r.DeleteStatefulSetRetainingPVCs(ctx, res.STS, v1.EventActionReconciling); err != nil {
 				log.Error(err, "failed to delete replica statefulset", "replica_id", id, "statefulset", res.STS.Name)
 			}
 		}

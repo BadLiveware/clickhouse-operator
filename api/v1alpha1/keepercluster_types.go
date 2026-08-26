@@ -55,6 +55,12 @@ type KeeperClusterSpec struct {
 	// +operator-sdk:csv:customresourcedefinitions:type=spec,displayName="Data Volume Claim Spec"
 	DataVolumeClaimSpec *corev1.PersistentVolumeClaimSpec `json:"dataVolumeClaimSpec,omitempty"`
 
+	// PVCDeletionPolicy controls whether PVCs are deleted when this KeeperCluster is deleted.
+	// PVCs are always retained during replica scale-down and internal StatefulSet recreation.
+	// Defaults to Retain when unset.
+	// +optional
+	PVCDeletionPolicy PVCDeletionPolicy `json:"pvcDeletionPolicy,omitempty"`
+
 	// Additional labels that are added to resources.
 	// +optional
 	Labels map[string]string `json:"labels,omitempty"`

@@ -80,6 +80,7 @@ ClickHouseClusterSpec defines the desired state of ClickHouseCluster.
 | `podTemplate` | [PodTemplateSpec](#podtemplatespec) | Parameters passed to the ClickHouse pod spec. | false |  |
 | `containerTemplate` | [ContainerTemplateSpec](#containertemplatespec) | Parameters passed to the ClickHouse container spec. | false |  |
 | `dataVolumeClaimSpec` | [PersistentVolumeClaimSpec](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#persistentvolumeclaimspec-v1-core) | Specification of persistent storage for ClickHouse data. | false |  |
+| `pvcDeletionPolicy` | [PVCDeletionPolicy](#pvcdeletionpolicy) | PVCDeletionPolicy controls whether PVCs are deleted when this ClickHouseCluster is deleted.<br />PVCs are always retained during replica scale-down and internal StatefulSet recreation.<br />Defaults to Retain when unset. | false |  |
 | `additionalVolumeClaimTemplates` | [PersistentVolumeClaimTemplate](#persistentvolumeclaimtemplate) array | Additional per-pod PVC templates for JBOD / multi-disk storage.<br />Each entry is propagated in StatefulSet volumeClaimTemplate, mounted at `/var/lib/clickhouse/disks/<name>` and<br />added to the generated JBOD storage policy.<br />The set of disks is fixed at creation. | false |  |
 | `labels` | object (keys:string, values:string) | Additional labels that are added to resources. | false |  |
 | `annotations` | object (keys:string, values:string) | Additional annotations that are added to resources. | false |  |
@@ -311,6 +312,7 @@ KeeperClusterSpec defines the desired state of KeeperCluster.
 | `podTemplate` | [PodTemplateSpec](#podtemplatespec) | Parameters passed to the Keeper pod spec. | false |  |
 | `containerTemplate` | [ContainerTemplateSpec](#containertemplatespec) | Parameters passed to the Keeper container spec. | false |  |
 | `dataVolumeClaimSpec` | [PersistentVolumeClaimSpec](https://kubernetes.io/docs/reference/generated/kubernetes-api/v1.28/#persistentvolumeclaimspec-v1-core) | Specification of persistent storage for ClickHouse Keeper data. | false |  |
+| `pvcDeletionPolicy` | [PVCDeletionPolicy](#pvcdeletionpolicy) | PVCDeletionPolicy controls whether PVCs are deleted when this KeeperCluster is deleted.<br />PVCs are always retained during replica scale-down and internal StatefulSet recreation.<br />Defaults to Retain when unset. | false |  |
 | `labels` | object (keys:string, values:string) | Additional labels that are added to resources. | false |  |
 | `annotations` | object (keys:string, values:string) | Additional annotations that are added to resources. | false |  |
 | `podDisruptionBudget` | [PodDisruptionBudgetSpec](#poddisruptionbudgetspec) | PodDisruptionBudget configures the PDB created for the Keeper cluster.<br />When unset, the operator defaults to maxUnavailable=replicas/2<br />(preserving quorum for a 2F+1 cluster); single-replica clusters use maxUnavailable=1. | false |  |
@@ -425,6 +427,19 @@ PDBPolicy controls whether PodDisruptionBudgets are created.
 
 Appears in:
 - [PodDisruptionBudgetSpec](#poddisruptionbudgetspec)
+
+## PVCDeletionPolicy {#pvcdeletionpolicy}
+
+PVCDeletionPolicy controls whether PVCs are deleted with the owning cluster CR.
+
+| Field | Description |
+|-------|-------------|
+| `Retain` | PVCDeletionPolicyRetain retains PVCs after the cluster CR is deleted.<br /> |
+| `DeleteOnCRDeletion` | PVCDeletionPolicyDeleteOnCRDeletion deletes PVCs after the cluster CR is deleted.<br /> |
+
+Appears in:
+- [ClickHouseClusterSpec](#clickhouseclusterspec)
+- [KeeperClusterSpec](#keeperclusterspec)
 
 ## PersistentVolumeClaimTemplate {#persistentvolumeclaimtemplate}
 

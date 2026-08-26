@@ -90,6 +90,16 @@ var _ = When("reconciling standalone KeeperCluster resource", Ordered, func() {
 		testutil.EnsureNoEvents(recorder.Events)
 	})
 
+	It("should reject invalid PVC deletion policies", func(ctx context.Context) {
+		invalid := cr.DeepCopy()
+		invalid.Name = "invalid-pvc-deletion-policy"
+		invalid.Spec.PVCDeletionPolicy = v1.PVCDeletionPolicy("Invalid")
+
+		err := suite.Client.Create(ctx, invalid)
+		Expect(err).To(HaveOccurred())
+		Expect(err.Error()).To(ContainSubstring("Unsupported value"))
+	})
+
 	It("should create standalone cluster", func(ctx context.Context) {
 		By("by creating standalone resource CR")
 		Expect(suite.Client.Create(ctx, cr)).To(Succeed())

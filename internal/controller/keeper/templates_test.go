@@ -6,6 +6,7 @@ import (
 	"github.com/google/go-cmp/cmp"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
+	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	policyv1 "k8s.io/api/policy/v1"
@@ -205,6 +206,38 @@ var _ = Describe("templatePodDisruptionBudget", func() {
 		pdb := templatePodDisruptionBudget(cr)
 
 		Expect(pdb.Spec.UnhealthyPodEvictionPolicy).To(BeNil())
+	})
+})
+
+var _ = Describe("TemplateStatefulSet", func() {
+	It("should delete PVCs only when the CR is deleted", func() {
+		cr := &v1.KeeperCluster{
+			ObjectMeta: metav1.ObjectMeta{Name: "test", Namespace: "default"},
+			Spec: v1.KeeperClusterSpec{
+				Replicas:          new(int32(1)),
+				PVCDeletionPolicy: v1.PVCDeletionPolicyDeleteOnCRDeletion,
+			},
+		}
+
+		sts, err := templateStatefulSet(cr, v1.KeeperReplicaID(0), "fixed-cfg-rev")
+		Expect(err).ToNot(HaveOccurred())
+		Expect(sts.Spec.PersistentVolumeClaimRetentionPolicy).To(Equal(
+			&appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+				WhenDeleted: appsv1.DeletePersistentVolumeClaimRetentionPolicyType,
+				WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+			},
+		))
+	})
+
+	It("should leave the PVC retention policy unset by default", func() {
+		cr := &v1.KeeperCluster{
+			ObjectMeta: metav1.ObjectMeta{Name: "test", Namespace: "default"},
+			Spec:       v1.KeeperClusterSpec{Replicas: new(int32(1))},
+		}
+
+		sts, err := templateStatefulSet(cr, v1.KeeperReplicaID(0), "fixed-cfg-rev")
+		Expect(err).ToNot(HaveOccurred())
+		Expect(sts.Spec.PersistentVolumeClaimRetentionPolicy).To(BeNil())
 	})
 })
 

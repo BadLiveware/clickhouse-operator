@@ -6382,6 +6382,15 @@ spec:
                     - name
                     x-kubernetes-list-type: map
                 type: object
+              pvcDeletionPolicy:
+                description: |-
+                  PVCDeletionPolicy controls whether PVCs are deleted when this ClickHouseCluster is deleted.
+                  PVCs are always retained during replica scale-down and internal StatefulSet recreation.
+                  Defaults to Retain when unset.
+                enum:
+                - Retain
+                - DeleteOnCRDeletion
+                type: string
               replicas:
                 default: 3
                 description: Number of replicas in the single shard.

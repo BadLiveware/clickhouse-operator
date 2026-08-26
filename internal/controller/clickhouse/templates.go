@@ -299,6 +299,13 @@ func templateStatefulSet(r *clickhouseReconciler, id v1.ClickHouseReplicaID, cfg
 		RevisionHistoryLimit: new(int32(DefaultRevisionHistory)),
 	}
 
+	if r.Cluster.Spec.PVCDeletionPolicy == v1.PVCDeletionPolicyDeleteOnCRDeletion {
+		spec.PersistentVolumeClaimRetentionPolicy = &appsv1.StatefulSetPersistentVolumeClaimRetentionPolicy{
+			WhenDeleted: appsv1.DeletePersistentVolumeClaimRetentionPolicyType,
+			WhenScaled:  appsv1.RetainPersistentVolumeClaimRetentionPolicyType,
+		}
+	}
+
 	if r.Cluster.Spec.DataVolumeClaimSpec != nil {
 		spec.VolumeClaimTemplates = []corev1.PersistentVolumeClaim{{
 			ObjectMeta: metav1.ObjectMeta{

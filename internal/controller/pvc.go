@@ -3,10 +3,12 @@ package controller
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	gcmp "github.com/google/go-cmp/cmp"
 	appsv1 "k8s.io/api/apps/v1"
 	corev1 "k8s.io/api/core/v1"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"sigs.k8s.io/controller-runtime/pkg/client"
 
 	v1 "github.com/ClickHouse/clickhouse-operator/api/v1alpha1"
@@ -78,6 +80,54 @@ func (rm *ResourceManager) GetReplicaPVCs(ctx context.Context, sts *appsv1.State
 	}
 
 	return pvcs, nil
+}
+
+// DeleteStatefulSetRetainingPVCs removes a StatefulSet without allowing its PVC lifecycle policy to delete data.
+// Use it for operator-initiated deletion while the owning cluster CR still exists.
+func (rm *ResourceManager) DeleteStatefulSetRetainingPVCs(
+	ctx context.Context,
+	sts *appsv1.StatefulSet,
+	action v1.EventAction,
+) error {
+	pvcs, err := rm.GetReplicaPVCs(ctx, sts)
+	if err != nil {
+		return fmt.Errorf("get PVCs for StatefulSet %s: %w", sts.Name, err)
+	}
+
+	if sts.Spec.PersistentVolumeClaimRetentionPolicy != nil &&
+		(sts.Spec.PersistentVolumeClaimRetentionPolicy.WhenDeleted == appsv1.DeletePersistentVolumeClaimRetentionPolicyType ||
+			sts.Spec.PersistentVolumeClaimRetentionPolicy.WhenScaled == appsv1.DeletePersistentVolumeClaimRetentionPolicyType) {
+		updated := sts.DeepCopy()
+		updated.Spec.PersistentVolumeClaimRetentionPolicy.WhenDeleted = appsv1.RetainPersistentVolumeClaimRetentionPolicyType
+
+		updated.Spec.PersistentVolumeClaimRetentionPolicy.WhenScaled = appsv1.RetainPersistentVolumeClaimRetentionPolicyType
+		if err := rm.Update(ctx, updated, action); err != nil {
+			return fmt.Errorf("prepare StatefulSet %s to retain PVCs: %w", sts.Name, err)
+		}
+
+		sts = updated
+	}
+
+	for _, pvc := range pvcs {
+		updated := pvc.DeepCopy()
+
+		updated.OwnerReferences = slices.DeleteFunc(updated.OwnerReferences, func(ref metav1.OwnerReference) bool {
+			return ref.Controller != nil && *ref.Controller && (ref.Kind == "StatefulSet" || ref.Kind == "Pod")
+		})
+		if len(updated.OwnerReferences) == len(pvc.OwnerReferences) {
+			continue
+		}
+
+		if err := rm.Update(ctx, updated, action); err != nil {
+			return fmt.Errorf("remove deletion owner from retained PVC %s: %w", pvc.Name, err)
+		}
+	}
+
+	if err := rm.Delete(ctx, sts, action); err != nil {
+		return fmt.Errorf("delete StatefulSet %s while retaining PVCs: %w", sts.Name, err)
+	}
+
+	return nil
 }
 
 func (rm *ResourceManager) updatePVC(
